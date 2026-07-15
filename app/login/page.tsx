@@ -78,6 +78,13 @@ const VALID_USERS = [
     name: "Deka",
     role: "guess",
   },
+  {
+    id: "visitor",
+    username: "visitor",
+    password: "662",
+    name: "Visitor",
+    role: "guess",
+  },
 ];
 
 export default function LoginPage() {

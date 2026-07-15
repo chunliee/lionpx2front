@@ -176,8 +176,8 @@ export default function UploadPage() {
         data: ["kof", "kif", "sof", "sif", "fro", "frd"],
       },
       role2: {
-        master: ["rt", "dt"],
-        tbs: ["pof", "def", "tuc", "stt", "kpf", "kdf"],
+        master: ["rt", "dt", "bc", "mn"],
+        tbs: ["pof", "def", "tuc", "stt", "kpf", "kdf", "frd"],
         data: ["pof", "def", "tuc", "stt", "kpf", "kdf"],
       },
       role3: {
