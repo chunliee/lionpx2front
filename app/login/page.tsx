@@ -76,7 +76,7 @@ const VALID_USERS = [
     username: "56127978",
     password: "677",
     name: "Deka",
-    role: "guess",
+    role: "role1",
   },
   {
     id: "visitor",
