@@ -22,12 +22,14 @@ export default function ExportUniversalModalv2({
   //file
   const [csvFile, setCsvFile] = useState<File | null>(null);
   // LOGIC TAMPILAN FILTER BERDASARKAN TIPE MASTER
+  const isTBS = currentType === "tbs";
   const hasOrigin = ["ic", "mt", "cm", "ms", "rt"].includes(currentType);
   const hasDestination = ["ic", "mt", "cm", "ms", "dt", "rt"].includes(
     currentType,
   );
   const hasCargo = ["mt", "ms", "cm"].includes(currentType);
   const hasDateRange =
+    !isTBS &&
     currentType !== "mn" &&
     currentType !== "mr" &&
     currentType !== "rt" &&
@@ -39,9 +41,7 @@ export default function ExportUniversalModalv2({
     currentType !== "rt" &&
     currentType !== "rf";
   const hasMonthFilter = ["mr", "rt", "rf"].includes(currentType);
-  const hasMitraFilter = ["mn", "rt"].includes(currentType);
   const hasProductRoute = currentType === "mr";
-  const isBC = currentType === "bc";
   const isRT = currentType === "rt";
   const isRF = currentType === "rf";
   const TEMPLATE_MAP: Record<string, string> = {
@@ -55,14 +55,19 @@ export default function ExportUniversalModalv2({
   };
 
   const masterColumns = useMemo(
-    () => MASTER_COLUMNS_MAP[currentType] || [],
+    () =>
+      currentType === "tbs"
+        ? ["STT No", "Source"]
+        : MASTER_COLUMNS_MAP[currentType] || [],
     [currentType],
   );
   const lockedColumns = useMemo(
-    () => LOCKED_MAP[currentType] || ["STT No", "Cargo No"],
+    () =>
+      currentType === "tbs"
+        ? ["STT No", "Source"]
+        : LOCKED_MAP[currentType] || ["STT No", "Cargo No"],
     [currentType],
   );
-  // Di dalam komponen ExportUniversalModalv2
 
   // 1. Definisikan opsi kategori
   const KATEGORI_OPTIONS = [
@@ -83,7 +88,7 @@ export default function ExportUniversalModalv2({
       const next = current.includes(item)
         ? current.filter((i) => i !== item)
         : [...current, item];
-      return { ...filters, kategoriChecklist: next };
+      return { ...prev, kategoriChecklist: next };
     });
   };
 
@@ -133,11 +138,13 @@ export default function ExportUniversalModalv2({
       }
     }
   }, []);
+
   useEffect(() => {
     if (isOpen) {
       setAvailable(masterColumns.filter((c) => !lockedColumns.includes(c)));
       setSelected(lockedColumns);
       setSearch("");
+      setCsvFile(null);
       setFilters({
         startDate: "",
         endDate: "",
@@ -167,6 +174,9 @@ export default function ExportUniversalModalv2({
       });
     }
   }, [currentType, isOpen, masterColumns, lockedColumns]);
+
+  // TBS wajib punya stt_list
+  const isSTTEmpty = isTBS && !filters.sttList.replace(/[\s,]+/g, "");
 
   if (!isOpen) return null;
 
@@ -230,7 +240,7 @@ export default function ExportUniversalModalv2({
       if (filters.typeRate) formData.append("type_rate", filters.typeRate);
 
       let endpoint = `${baseUrl}/exportv2/master/${currentType}/csv`;
-      if (csvFile) {
+      if (csvFile && !isTBS) {
         formData.append("file", csvFile);
         endpoint = `${baseUrl}/exportv2/master/${currentType}/upload-csv`;
         if (hasCargo) {
@@ -289,6 +299,7 @@ export default function ExportUniversalModalv2({
       setIsGenerating(false);
     }
   };
+
   const filteredAvailable = available.filter((col) =>
     col.toLowerCase().includes(search.toLowerCase()),
   );
@@ -330,44 +341,24 @@ export default function ExportUniversalModalv2({
 
         <div className="flex-1 overflow-hidden grid grid-cols-12 gap-0">
           {/* SECTION 1: FILTERS */}
-
           <div className="col-span-3 border-r border-gray-100 p-6 flex flex-col gap-4 overflow-y-auto scrollbar-hide">
             <h3 className="text-xs font-black uppercase text-gray-400 border-b pb-2">
               Filters
             </h3>
-            {/* Masukkan ini di dalam Section 1: FILTERS, cari bagian isRT atau hasMitraFilter */}
             {isRT && (
-              <>
-                <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-gray-400">
-                    Rute
-                  </label>
-                  <input
-                    type="text"
-                    placeholder=""
-                    value={filters.rute}
-                    onChange={(e) =>
-                      setFilters({ ...filters, rute: e.target.value })
-                    }
-                    className="w-full h-10 bg-gray-100 p-3 rounded-lg text-[10px] font-mono outline-none focus:ring-1 focus:ring-black resize-none"
-                  />
-                </div>
-
-                {/* <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-gray-400">
-                    Truck Rate
-                  </label>
-                  <input
-                    type="text"
-                    placeholder=""
-                    value={filters.truck_rate}
-                    onChange={(e) =>
-                      setFilters({ ...filters, truck_rate: e.target.value })
-                    }
-                    className="w-full h-10 bg-gray-100 p-3 rounded-lg text-[10px] font-mono outline-none focus:ring-1 focus:ring-black resize-none"
-                  />
-                </div> */}
-              </>
+              <div className="space-y-1">
+                <label className="text-[9px] font-black uppercase text-gray-400">
+                  Rute
+                </label>
+                <input
+                  type="text"
+                  value={filters.rute}
+                  onChange={(e) =>
+                    setFilters({ ...filters, rute: e.target.value })
+                  }
+                  className="w-full h-10 bg-gray-100 p-3 rounded-lg text-[10px] font-mono outline-none focus:ring-1 focus:ring-black resize-none"
+                />
+              </div>
             )}
             {hasMonthFilter && (
               <div className="space-y-1">
@@ -391,7 +382,6 @@ export default function ExportUniversalModalv2({
                   Product Route List
                 </label>
                 <textarea
-                  placeholder=""
                   value={filters.productRouteList}
                   onChange={(e) =>
                     setFilters({ ...filters, productRouteList: e.target.value })
@@ -428,18 +418,6 @@ export default function ExportUniversalModalv2({
             {isRF && (
               <>
                 <div className="space-y-1">
-                  {/* <label className="text-[9px] font-black uppercase text-gray-400">
-                    District Name
-                  </label>
-                  <input
-                    type="text"
-                    value={filters.districtName || ""}
-                    onChange={(e) =>
-                      setFilters({ ...filters, districtName: e.target.value })
-                    }
-                    className="w-full h-16 bg-gray-100 p-3 rounded-lg text-[10px] font-mono outline-none focus:ring-1 focus:ring-black resize-none"
-                    placeholder=""
-                  /> */}
                   <label className="text-[9px] font-black uppercase text-gray-400">
                     District Name
                   </label>
@@ -469,26 +447,11 @@ export default function ExportUniversalModalv2({
                 </div>
               </>
             )}
-            {/* {isBC && (
-              <div className="space-y-1">
-                <label className="text-[9px] font-black uppercase text-gray-400">
-                  Chargeable Weight
-                </label>
-                <input
-                  type="text"
-                  placeholder=""
-                  value={filters.chargeableWeight}
-                  onChange={(e) =>
-                    setFilters({ ...filters, chargeableWeight: e.target.value })
-                  }
-                  className="w-full bg-gray-100 p-2 rounded-lg text-xs font-bold outline-none"
-                />
-              </div>
-            )} */}
+
             {/* CONDITIONAL CLIENT & CUSTOMER CODE FOR IC ONLY */}
             {currentType === "ic" && (
               <>
-                {/* KATEGORI CHECKLIST - Ditambahkan di sini */}
+                {/* KATEGORI CHECKLIST */}
                 <div className="space-y-1">
                   <label className="text-[9px] font-black uppercase text-gray-400">
                     Kategori
@@ -533,7 +496,6 @@ export default function ExportUniversalModalv2({
                     Client Code
                   </label>
                   <textarea
-                    placeholder=""
                     value={filters.clientCodeList}
                     onChange={(e) =>
                       setFilters({ ...filters, clientCodeList: e.target.value })
@@ -546,7 +508,6 @@ export default function ExportUniversalModalv2({
                     Customer Code
                   </label>
                   <textarea
-                    placeholder=""
                     value={filters.customerCodeList}
                     onChange={(e) =>
                       setFilters({
@@ -562,7 +523,6 @@ export default function ExportUniversalModalv2({
                     AWB Number (First/Last)
                   </label>
                   <textarea
-                    placeholder=""
                     value={filters.awbList}
                     onChange={(e) =>
                       setFilters({ ...filters, awbList: e.target.value })
@@ -575,7 +535,6 @@ export default function ExportUniversalModalv2({
                     Remarks
                   </label>
                   <textarea
-                    placeholder=""
                     value={filters.remarksList}
                     onChange={(e) =>
                       setFilters({ ...filters, remarksList: e.target.value })
@@ -588,7 +547,6 @@ export default function ExportUniversalModalv2({
                     Shipment ID
                   </label>
                   <textarea
-                    placeholder=""
                     value={filters.shipmentList}
                     onChange={(e) =>
                       setFilters({ ...filters, shipmentList: e.target.value })
@@ -596,13 +554,11 @@ export default function ExportUniversalModalv2({
                     className="w-full h-16 bg-gray-100 p-3 rounded-lg text-[10px] font-mono outline-none focus:ring-1 focus:ring-black resize-none"
                   />
                 </div>
-
                 <div className="space-y-1">
                   <label className="text-[9px] font-black uppercase text-gray-400">
                     External ID
                   </label>
                   <textarea
-                    placeholder=" "
                     value={filters.externalList}
                     onChange={(e) =>
                       setFilters({ ...filters, externalList: e.target.value })
@@ -613,7 +569,6 @@ export default function ExportUniversalModalv2({
               </>
             )}
 
-            {/* CONDITIONAL FOR MN ONLY */}
             {/* CONDITIONAL FOR MN & RT */}
             {(currentType === "mn" || currentType === "rt") && (
               <>
@@ -622,7 +577,6 @@ export default function ExportUniversalModalv2({
                     Mitra Code
                   </label>
                   <textarea
-                    placeholder=""
                     value={filters.mitraCodeList}
                     onChange={(e) =>
                       setFilters({ ...filters, mitraCodeList: e.target.value })
@@ -635,7 +589,6 @@ export default function ExportUniversalModalv2({
                     3LC
                   </label>
                   <textarea
-                    placeholder=""
                     value={filters.tlcList}
                     onChange={(e) =>
                       setFilters({ ...filters, tlcList: e.target.value })
@@ -651,7 +604,6 @@ export default function ExportUniversalModalv2({
                       Kategori
                     </label>
                     <textarea
-                      placeholder=""
                       value={filters.kategoriList}
                       onChange={(e) =>
                         setFilters({ ...filters, kategoriList: e.target.value })
@@ -695,8 +647,7 @@ export default function ExportUniversalModalv2({
               </div>
             )}
 
-            {/* STT LIST - Sekarang kondisional */}
-            {/* STT LIST (Textarea lo yang lama) */}
+            {/* STT LIST */}
             {hasSTT && (
               <div className="space-y-1">
                 <label className="text-[9px] font-black uppercase text-gray-400">
@@ -727,21 +678,23 @@ export default function ExportUniversalModalv2({
                 />
               </div>
             )}
-            <div className="space-y-1">
-              <label className="text-[9px] font-black uppercase text-gray-400">
-                Master Job ID
-              </label>
-              <textarea
-                placeholder=""
-                value={filters.masterJobList}
-                onChange={(e) =>
-                  setFilters({ ...filters, masterJobList: e.target.value })
-                }
-                className="w-full h-16 bg-gray-100 p-3 rounded-lg text-[10px] font-mono outline-none focus:ring-1 focus:ring-black resize-none"
-              />
-            </div>
+            {!isTBS && (
+              <div className="space-y-1">
+                <label className="text-[9px] font-black uppercase text-gray-400">
+                  Master Job ID
+                </label>
+                <textarea
+                  value={filters.masterJobList}
+                  onChange={(e) =>
+                    setFilters({ ...filters, masterJobList: e.target.value })
+                  }
+                  className="w-full h-16 bg-gray-100 p-3 rounded-lg text-[10px] font-mono outline-none focus:ring-1 focus:ring-black resize-none"
+                />
+              </div>
+            )}
+
             {/* SECTION CSV UPLOAD */}
-            {(hasSTT || hasCargo) && (
+            {(hasSTT || hasCargo) && !isTBS && (
               <div className="mt-4 p-3 bg-[#D71920] border border-[#A11217] rounded-xl shadow-md">
                 <label className="text-[10px] font-black uppercase text-white flex items-center mb-2">
                   <span>
@@ -764,7 +717,7 @@ export default function ExportUniversalModalv2({
                   className="w-full text-[10px] text-white file:mr-3 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-white file:text-[#D71920] cursor-pointer"
                 />
 
-                {/* TOMBOL DOWNLOAD TEMPLATE (BARU) */}
+                {/* TOMBOL DOWNLOAD TEMPLATE */}
                 <div className="mt-3 pt-2 border-t border-white/20 flex flex-col gap-1">
                   <a
                     href={TEMPLATE_MAP[currentType] || "/assets/raw_stt.csv"}
@@ -802,7 +755,7 @@ export default function ExportUniversalModalv2({
             )}
             <button
               onClick={handleGenerateJob}
-              disabled={isGenerating}
+              disabled={isGenerating || isSTTEmpty}
               className="mt-auto bg-black text-white py-4 rounded-xl font-black uppercase text-xs hover:bg-gray-800 transition-all shadow-lg active:scale-95 disabled:bg-gray-400"
             >
               {isGenerating ? "Processing..." : "Generate"}

@@ -141,6 +141,7 @@ export default function ExportICPage() {
     { id: "mt", label: "Manifest Cargo (MT)" },
     { id: "cm", label: "Detail Manifest Cargo (CM)" },
     { id: "ms", label: "Outgoing Shipment Report (MS)" },
+    { id: "tbs", label: "All TBS Source (TBS)" },
   ];
   const filteredMenu = menu.filter(
     (item) =>
